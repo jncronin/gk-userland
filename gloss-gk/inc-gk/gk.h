@@ -92,6 +92,9 @@ int GK_SetCursor(int fd, unsigned int w, unsigned int h, unsigned int hx, unsign
     unsigned int alpha, unsigned int pf, unsigned int stride);
 int GK_WarpCursor(unsigned int x, unsigned int y);
 
+int GK_SetOled(int pid, int scr_id, int fd, unsigned int w, unsigned int h,
+    unsigned int pf, unsigned int stride);
+
 int GK_WifiClearNetworks();
 int GK_WifiAddOpenNetwork(const char *ssid, int ch);
 int GK_WifiAddPSKNetwork(const char *ssid, int ch, const char *psk);

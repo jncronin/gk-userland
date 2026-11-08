@@ -33,6 +33,8 @@ extern "C" DIR *opendir(const char *name)
     }
 
     auto dret = (DIR *)malloc(sizeof(DIR));
+    if(!dret)
+        return nullptr;
     dret->dd_fd = ret;
     
     return dret;
@@ -85,4 +87,25 @@ extern "C" int dirfd(DIR *)
 {
     errno = ENOTSUP;
     return -1;
+}
+
+extern "C" DIR *fdopendir(int fd)
+{
+    struct stat st;
+    auto ret = fstat(fd, &st);
+    if(ret < 0)
+        return nullptr;
+    
+    if(S_ISDIR(st.st_mode))
+    {
+        errno = ENOTDIR;
+        return nullptr;
+    }
+
+    auto dret = (DIR *)malloc(sizeof(DIR));
+    if(!dret)
+        return nullptr;
+    dret->dd_fd = fd;
+    
+    return dret;
 }

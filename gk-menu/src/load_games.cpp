@@ -399,6 +399,33 @@ static int parse_game()
 
     read_string_array("params", &g.args);
 
+    /* Load OLED image array */
+    sq_pushstring(v, "oled_images", -1);
+    if(SQ_SUCCEEDED(sq_get(v, -2)))
+    {
+        if(sq_gettype(v, -1) == OT_TABLE)
+        {
+            sq_pushnull(v);
+
+            while(SQ_SUCCEEDED(sq_next(v, -2)))
+            {
+                SQInteger gkk;
+                const SQChar *img_file;
+                if(SQ_SUCCEEDED(sq_getstring(v, -1, &img_file)) &&
+                    SQ_SUCCEEDED(sq_getinteger(v, -2, &gkk)))
+                {
+                    g.oled_images[gkk] = std::string(img_file);
+                    fprintf(stderr, "parse_game: found oled image: %d = %s\n", gkk, img_file);
+                }
+
+                sq_pop(v, 2);
+            }
+
+            sq_pop(v, 1);
+        }
+        sq_pop(v, 1);
+    }
+
     /* Load keymap */
     sq_pushstring(v, "keymap", -1);
     if(SQ_SUCCEEDED(sq_get(v, -2)))

@@ -4,6 +4,8 @@
 #include <sys/wait.h>
 #include <sstream>
 #include <string>
+#include <sys/mman.h>
+#include "img.h"
 
 void Game::Load()
 {
@@ -84,9 +86,69 @@ void Game::Load()
     }
     else
     {
+        /* Load OLED images, if specified */
+        std::vector<int> oled_fds;
+        for(const auto &[gkk, fname] : oled_images)
+        {
+            auto lv_img = get_img(fname);
+            if(lv_img)
+            {
+                auto dbuf_fd = GK_DMABufAlloc(lv_img->data_size);
+                if(!dbuf_fd)
+                {
+                    fprintf(stderr, "GK_DMABufAlloc failed\n");
+                    continue;
+                }
+
+                auto dbuf_addr = mmap(NULL, lv_img->data_size, PROT_WRITE, MAP_SYNC, dbuf_fd, 0);
+                if(dbuf_addr == MAP_FAILED)
+                {
+                    fprintf(stderr, "mmap of DMABuf failed: %d\n", errno);
+                    close(dbuf_fd);
+                    continue;
+                }
+
+                memcpy(dbuf_addr, lv_img->data, lv_img->data_size);
+                munmap(dbuf_addr, lv_img->data_size);
+
+                oled_fds.push_back(dbuf_fd);
+
+                int scr_id = -1;
+                switch(gkk)
+                {
+                    case GK_KEYA:
+                        scr_id = 0;
+                        break;
+                    case GK_KEYB:
+                        scr_id = 1;
+                        break;
+                    case GK_KEYY:
+                        scr_id = 2;
+                        break;
+                    case GK_KEYX:
+                        scr_id = 3;
+                        break;
+                }
+                if(scr_id >= 0)
+                {
+                    GK_SetOled(cpid, scr_id, dbuf_fd, lv_img->header.w, lv_img->header.h,
+                        GK_PIXELFORMAT_ARGB8888, lv_img->header.stride);
+
+                    fprintf(stderr, "Game::Load: set oled for pid %d, scr_id %d to fd %d\n",
+                        cpid, scr_id, dbuf_fd);
+                }
+            }
+        }
+
         int retno;
         waitpid(cpid, &retno, 0);
         printf("process returned %d\n", retno);
+
+        /* Close any allocated DMA buffers */
+        for(auto dbuf_fd : oled_fds)
+        {
+            close(dbuf_fd);
+        }
     }
 }
 

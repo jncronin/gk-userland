@@ -2,6 +2,7 @@
 #include "syscalls.h"
 #include "deferred.h"
 #include <string.h>
+#include <netinet/tcp.h>
 
 extern "C"
 {
@@ -82,6 +83,11 @@ int getsockopt(int sockfd, int level, int optname, void *optval, socklen_t *optl
 
 int setsockopt(int sockfd, int level, int optname, const void *optval, socklen_t optlen)
 {
+    if(optname == TCP_NODELAY)
+        return 0;
+    if(optname == SO_REUSEADDR)
+        return 0;
+    
     errno = ENOPROTOOPT;
     return -1;
 }
@@ -131,6 +137,12 @@ ssize_t sendmsg(int socket, const struct msghdr *message, int flags)
 }
 
 ssize_t recvmsg(int socket, struct msghdr *message, int flags)
+{
+    errno = ENOSYS;
+    return -1;
+}
+
+int socketpair(int, int, int, int[2])
 {
     errno = ENOSYS;
     return -1;

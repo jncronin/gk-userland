@@ -52,8 +52,14 @@ struct msghdr
     int            msg_flags;
 };
 
-#define INADDR_ANY      0
-#define INADDR_BROADCAST    0xffffffffu
+struct cmsghdr
+{
+    socklen_t       cmsg_len;
+    int             cmsg_level;
+    int             cmsg_type;
+};
+
+#define SCM_RIGHTS      1
 
 #ifdef __cplusplus
 extern "C" {

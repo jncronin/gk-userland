@@ -140,6 +140,8 @@ int     tcsetattr(int, int, const struct termios *);
 #define TIOCMBIS        0x17890003
 #define TIOCSBRK        0x17890004
 #define TIOCCBRK        0x17890005
+#define TIOCGPGRP       0x17890006
+#define TIOCSWINSZ      0x17890007
 
 /* flags for above */
 #define TIOCM_LE        0x1

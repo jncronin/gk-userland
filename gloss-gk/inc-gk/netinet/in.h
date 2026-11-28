@@ -17,4 +17,10 @@ extern const struct in6_addr in6addr_loopback;
 
 #define IN6ADDR_ANY_INIT { { { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } } }
 
+#define IN_LOOPBACKNET  127
+
+#define INADDR_ANY          0
+#define INADDR_LOOPBACK     ((in_addr_t)0x7f000001U)
+#define INADDR_BROADCAST    ((in_addr_t)0xffffffffU)
+
 #endif

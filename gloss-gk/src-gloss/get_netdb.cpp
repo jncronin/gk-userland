@@ -139,3 +139,39 @@ extern "C" int getnameinfo(const struct sockaddr *addr,
 }
 
 const struct in6_addr in6addr_any = IN6ADDR_ANY_INIT;
+
+extern "C" const char *gai_strerror(int ec)
+{
+    switch(ec)
+    {
+        case EAI_ADDRFAMILY:
+            return "The specified network host does not have any network addresses in the requested address family.";
+        case EAI_AGAIN:
+            return "The name server returned a temporary failure indication. Try again later.";
+        case EAI_BADFLAGS:
+            return "hints.ai_flags contains invalid flags; or, hints.ai_flags included AI_CANONNAME and name was NULL.";
+        case EAI_FAIL:
+            return "The name server returned a permanent failure indication.";
+        case EAI_FAMILY:
+            return "The requested address family is not supported.";
+        case EAI_MEMORY:
+            return "Out of memory.";
+        case EAI_NODATA:
+            return "The specified network host exists, but does not have any network addresses defined.";
+        case EAI_NONAME:
+            return "The node or service is not known; or both node and service are NULL; or AI_NUMERICSERV was specified in hints.ai_flags and service was not a numeric port-number string.";
+        case EAI_SERVICE:
+            return "The requested service is not available for the requested socket type.";
+        case EAI_SOCKTYPE:
+            return "The requested socket type is not supported.";
+        case EAI_SYSTEM:
+            return "Other system error, check errno for details.";
+        default:
+            return "gai_strerror: unknown error code";
+    }
+}
+
+extern "C" unsigned int if_nametoindex(const char *ifname)
+{
+    return 0;
+}

@@ -85,6 +85,7 @@ typedef	_BSD_SOCKLEN_T_	socklen_t;
 #define	_PATH_SERVICES	"/etc/services"
 #define _PATH_NSSWITCH_CONF  "/etc/nsswitch.conf"
 
+#define IPPORT_RESERVED		1024
 
 extern int *__h_errno_location(void);
 
@@ -261,7 +262,7 @@ int		getaddrinfo(const char *, const char *,
 int		getnameinfo(const struct sockaddr *, socklen_t, char *,
 			    socklen_t, char *, socklen_t, unsigned int);
 void		freeaddrinfo(struct addrinfo *);
-char		*gai_strerror(int);
+const char		*gai_strerror(int);
 int		setnetgrent(const char *);
 void		setservent(int);
 

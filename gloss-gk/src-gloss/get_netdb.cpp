@@ -87,7 +87,20 @@ extern "C" const char *inet_ntop(int af, const void *src,
     }
 
     in_addr ina = *(in_addr *)src;
-    return inet_ntoa(ina);
+
+    auto nwritten = snprintf(dst, size, "%u.%u.%u.%u",
+        ina.s_addr & 0xff,
+        (ina.s_addr >> 8) & 0xff,
+        (ina.s_addr >> 16) & 0xff,
+        (ina.s_addr >> 24) & 0xff);
+
+    if(nwritten >= size)
+    {
+        errno = ENOSPC;
+        return nullptr;
+    }
+
+    return dst;
 }
 
 extern "C" in_addr_t inet_addr(const char *cp)

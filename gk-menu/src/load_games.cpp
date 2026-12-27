@@ -415,7 +415,7 @@ static int parse_game()
                     SQ_SUCCEEDED(sq_getinteger(v, -2, &gkk)))
                 {
                     g.oled_images[gkk] = std::string(img_file);
-                    fprintf(stderr, "parse_game: found oled image: %d = %s\n", gkk, img_file);
+                    //fprintf(stderr, "parse_game: found oled image: %d = %s\n", gkk, img_file);
                 }
 
                 sq_pop(v, 2);

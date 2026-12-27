@@ -5,6 +5,7 @@ project(gkjoy C CXX)
 add_executable(gkjoy)
 
 find_package(SDL2 REQUIRED)
+find_package(SDL2_ttf REQUIRED)
 
 set_property(TARGET gkjoy PROPERTY CXX_STANDARD 20)
 
@@ -25,6 +26,10 @@ target_include_directories(gkjoy
 target_link_libraries(gkjoy
     PRIVATE
         SDL2::SDL2-static
+        SDL2_ttf
+        freetype
+        png
+        z
 )
 
 install(TARGETS gkjoy)

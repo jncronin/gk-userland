@@ -9,9 +9,14 @@ using namespace std::string_view_literals;
 static const constexpr auto conf_fname = "/etc/joystick_conf.json";
 static const constexpr char * const axis_names[] =
 {
-    "joya", "joyb", "tilt", "throttle"
+    "joya", "joyb", "tilt", "throttle", "lt", "rt"
+};
+static const constexpr int axis_counts[] =
+{
+    2, 2, 2, 1, 1, 1
 };
 static constexpr size_t n_axes = sizeof(axis_names) / sizeof(axis_names[0]);
+static_assert(sizeof(axis_counts) / sizeof(axis_counts[0]) == n_axes);
 
 json joystick_conf_read()
 {
@@ -130,4 +135,22 @@ int joystick_conf_apply_calib(const json &j)
     }
 
     return 0;
+}
+
+joystick_axis_pair_definition joystick_get_axis_pair(unsigned int axis_pair)
+{
+    joystick_axis_pair_definition ret;
+    ret.name = "";
+    ret.naxes = -1;
+
+    if(axis_pair >= n_axes)
+        return ret;
+    ret.name = axis_names[axis_pair];
+    ret.naxes = axis_counts[axis_pair];
+    return ret;
+}
+
+unsigned int joystick_naxes()
+{
+    return n_axes;
 }

@@ -1,4 +1,5 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
 #include <list>
 #include <gk.h>
 #include "joystick_conf.h"
@@ -53,9 +54,35 @@ int main()
     SDL_Event ev;
     bool quit = false;
 
-    std::list<pt> jpt[4];
-    std::list<pt> rawpt[4];
-    auto nsticks = std::min(4U, 4U /* TODO: update SDL (unsigned int)SDL_JoystickNumAxes(j) */);
+    std::list<pt> jpt;
+    std::list<pt> rawpt;
+
+    unsigned int cur_axispair = 0;
+
+    /* Build textures containing the labels for each axis pair */
+    std::vector<SDL_Texture *> labels;
+    TTF_Init();
+    TTF_Font *f = TTF_OpenFont("/usr/share/fonts/Montserrat-Medium.ttf", 24);
+    if(f)
+    {
+        SDL_Color fcol = { 255, 255, 255, 255 };
+        for(auto i = 0u; i < joystick_naxes(); i++)
+        {
+            auto cstr = joystick_get_axis_pair(i).name;
+
+            auto sname = TTF_RenderText_Solid(f, cstr.c_str(), fcol);
+            auto tname = SDL_CreateTextureFromSurface(r, sname);
+            SDL_FreeSurface(sname);
+
+            labels.push_back(tname);
+        }
+
+        TTF_CloseFont(f);
+    }
+    else
+    {
+        fprintf(stderr, "could not find font: %s\n", SDL_GetError());
+    }
 
     while(!quit)
     {
@@ -69,9 +96,18 @@ int main()
 
             if(ev.type == SDL_JOYBUTTONDOWN)
             {
-                if(ev.jbutton.button < 4)
+                switch(ev.jbutton.button)
                 {
-                    do_calib(ev.jbutton.button, rawpt[ev.jbutton.button]);
+                    case 0:
+                        do_calib(cur_axispair, rawpt);
+                        break;
+                    case 1:
+                        cur_axispair = cur_axispair + 1;
+                        if(cur_axispair >= joystick_naxes())
+                            cur_axispair = 0;
+                        rawpt.clear();
+                        jpt.clear();
+                        break;
                 }
             }
 
@@ -114,55 +150,63 @@ int main()
         if(quit)
             break;
 
-        for(auto stick = 0U; stick < nsticks; stick++)
+        int calib_x, calib_y, raw_x, raw_y;
+        GK_GetJoystickAxesEx(cur_axispair, &calib_x, &calib_y, false);
+        GK_GetJoystickAxesEx(cur_axispair, &raw_x, &raw_y, true);
+
+        jpt.push_back({ .x = (int16_t)calib_x, .y = (int16_t)calib_y });
+        while(jpt.size() >= 256)
         {
-            auto x = SDL_JoystickGetAxis(j, stick * 2 + 0);
-            auto y = SDL_JoystickGetAxis(j, stick * 2 + 1);
+            jpt.pop_front();
+        }
 
-            jpt[stick].push_back({ .x = x, .y = y });
-            while(jpt[stick].size() >= 256)
-            {
-                jpt[stick].pop_front();
-            }
-
-            int raw_x, raw_y;
-            GK_GetJoystickAxesEx(stick, &raw_x, &raw_y, true);
-            rawpt[stick].push_front({ .x = (int16_t)raw_x, .y = (int16_t)raw_y });
-            while(rawpt[stick].size() >= 256)
-            {
-                rawpt[stick].pop_back();
-            }
+        rawpt.push_front({ .x = (int16_t)raw_x, .y = (int16_t)raw_y });
+        while(rawpt.size() >= 256)
+        {
+            rawpt.pop_back();
         }
 
         SDL_SetRenderDrawColor(r, 0, 0, 0, 0);
         SDL_RenderClear(r);
 
-        /* Draw digital bounding boxes */
-        // deadzone hard coded at 8000 - TODO: read from kernel somehow
-        draw_circle(r, (double)deadzone);
-        draw_circle(r, (double)analog_deadzone);
-
-        for(auto ang_i = -7; ang_i <= 7; ang_i += 2)
+        // title
+        if(cur_axispair < labels.size())
         {
-            auto ang = (double)ang_i * (double)M_PI / 8.0;
-            SDL_RenderDrawLine(r,
-                joyx_to_screen((double)deadzone * cos(ang)),
-                joyy_to_screen((double)deadzone * sin(ang)),
-                joyx_to_screen(32768.0 * cos(ang)),
-                joyy_to_screen(32768.0 * sin(ang)));
-        }
+            int tw, th;
+            SDL_QueryTexture(labels[cur_axispair], nullptr, nullptr, &tw, &th);
+            SDL_Rect title_rect;
+            title_rect.x = (scr_w - tw) / 2;
+            title_rect.y = 0;
+            title_rect.w = tw;
+            title_rect.h = th;
+            SDL_RenderCopy(r, labels[cur_axispair], nullptr, &title_rect);
+        }        
+        
+        auto axiscount = joystick_get_axis_pair(cur_axispair).naxes;
 
-        for(auto stick = 0U; stick < nsticks; stick++)
+        if(axiscount == 2)
         {
+            /* Draw digital and analog bounding boxes */
+            draw_circle(r, (double)deadzone);
+            draw_circle(r, (double)analog_deadzone);
+
+            for(auto ang_i = -7; ang_i <= 7; ang_i += 2)
+            {
+                auto ang = (double)ang_i * (double)M_PI / 8.0;
+                SDL_RenderDrawLine(r,
+                    joyx_to_screen((double)deadzone * cos(ang)),
+                    joyy_to_screen((double)deadzone * sin(ang)),
+                    joyx_to_screen(32768.0 * cos(ang)),
+                    joyy_to_screen(32768.0 * sin(ang)));
+            }
+
+            /* Draw points in increasing intensity */
             auto intens = 1;
             unsigned int last_x = ~0U;
             unsigned int last_y = ~0U;
-            for(const auto &p : jpt[stick])
+            for(const auto &p : jpt)
             {
-                SDL_SetRenderDrawColor(r, 
-                    (stick == 0 || stick == 3) ? intens : 0,
-                    (stick == 1) ? intens : 0,
-                    (stick == 2 || stick == 3) ? intens : 0, 255);
+                SDL_SetRenderDrawColor(r, intens, 0, 0, 255);
 
                 auto scr_x = (((int)p.x + 32768) * scr_w) / 65536;
                 auto scr_y = (((int)p.y + 32768) * scr_h) / 65536;
@@ -176,10 +220,32 @@ int main()
                     intens++;
             }
         }
+        else if(axiscount == 1)
+        {
+            /* Draw horizontal lines representing the axis values */
+            auto intens = 1;
+            for(const auto &p : jpt)
+            {
+                SDL_SetRenderDrawColor(r, intens, 0, 0, 255);
+
+                auto scr_x1 = scr_w * 4 / 10;
+                auto scr_x2 = scr_w * 6 / 10;
+                auto scr_y = (((int)p.y + 32768) * scr_h) / 65536;
+                draw_thickline(r, scr_x1, scr_y, scr_x2, scr_y);
+
+                if(intens < 255)
+                    intens++;
+            }
+        }
 
         SDL_RenderPresent(r);
 
         SDL_Delay(20);
+    }
+
+    for(auto label : labels)
+    {
+        SDL_DestroyTexture(label);
     }
 
     return 0;
